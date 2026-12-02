@@ -373,11 +373,11 @@ interface PointerEvent : MouseEvent {
                     clones {{PointerEventInit}}'s {{PointerEventInit/predictedEvents}} to <a>predicted events list</a>.</p>
 
 
-                <div class="note">The <code>PointerEvent</code> interface inherits from {{MouseEvent}}.
-                    Also note the proposed extension in [[[CSSOM-VIEW]]], which changes the various coordinate properties from <code>long</code>
-                    to <code>double</code> to allow for fractional coordinates. For user agents that already implement this proposed extension for
-                    {{PointerEvent}}, but <em>not</em> for regular {{MouseEvent}}, there are additional requirements when it comes to
-                    the <a><code>click</code>, <code>auxclick</code>, and <code>contextmenu</code></a> events.</div>
+                <p>The {{PointerEvent}} interface inherits from {{MouseEvent}}, including its coordinate attributes
+                    (defined as <code>double</code> to allow for fractional coordinates). See
+                    <a href="#mouseevent-coordinates"><code>MouseEvent</code> coordinates</a> for the normative
+                    backward-compatibility requirements regarding integer truncation on regular {{MouseEvent}}s and
+                    on the <a><code>click</code>, <code>auxclick</code>, and <code>contextmenu</code></a> events.</p>
             </div>
             <section>
                 <h3>Button states</h3>
@@ -1274,12 +1274,17 @@ function tilt2spherical(tiltX, tiltY) {
 
                 <section>
                     <h4>Event coordinates</h4>
-                    <p>As noted in {{PointerEvent}}, [[[CSSOM-VIEW]]] proposes to redefine the various coordinate properties (<code>screenX</code>, <code>screenY</code>, <code>pageX</code>, <code>pageY</code>, <code>clientX</code>,
-                        <code>clientY</code>, <code>x</code>, <code>y</code>, <code>offsetX</code>, <code>offsetY</code>) as <code>double</code>, to allow for fractional coordinates.
-                        However, this change — when applied only to {{PointerEvent}}, but not to regular {{MouseEvent}} — has proven to lead to web compatibility issues with legacy code
-                        in the case of <code>click</code>, <code>auxclick</code>, and <code>contextmenu</code>. For this reason, user agents that have implemented the proposed
-                        change in [[[CSSOM-VIEW]]] only for {{PointerEvent}} MUST convert the various coordinate properties for the <code>click</code>, <code>auxclick</code>, and <code>contextmenu</code>
-                        to <code>long</code> values (as defined in the original Mouse Events) using <a data-cite="ECMASCRIPT#sec-math.floor">Math.floor</a> [[ECMASCRIPT]].</p>
+                    <p>Although {{PointerEvent}} inherits fractional (<code>double</code>) coordinate attributes
+                        ({{MouseEvent/screenX}}, {{MouseEvent/screenY}}, {{MouseEvent/pageX}}, {{MouseEvent/pageY}},
+                        {{MouseEvent/clientX}}, {{MouseEvent/clientY}}, {{MouseEvent/x}}, {{MouseEvent/y}},
+                        {{MouseEvent/offsetX}}, and {{MouseEvent/offsetY}}) from {{MouseEvent}}, exposing fractional
+                        coordinates for <code>click</code>, <code>auxclick</code>, and <code>contextmenu</code> has
+                        proven to lead to web compatibility issues with legacy code. For backward compatibility,
+                        <a data-cite="infra">user agents</a> MUST truncate the values returned by these coordinate
+                        attributes to integer values for trusted {{click}}, {{auxclick}}, and {{contextmenu}} events,
+                        as specified in <a href="#mouseevent-coordinates"><code>MouseEvent</code> coordinates</a>.
+                        Untrusted (script-constructed) events MUST preserve the <code>double</code> values they were
+                        initialized with.</p>
                 </section>
 
                 <section>
@@ -2018,16 +2023,16 @@ window.addEventListener("pointermove", function(event) {
 
         <p>To create an instance of the {{MouseEvent}} interface, use the {{MouseEvent}} constructor, passing an optional {{MouseEventInit}} dictionary.</p>
 
-        <p class="note">When initializing {{MouseEvent}} objects using <code>initMouseEvent</code>,	implementations can use the client coordinates {{MouseEvent/clientX}} and {{MouseEvent/clientY}} for calculation of other coordinates (such	as target coordinates exposed by DOM Level 0 implementations or	other proprietary attributes, e.g., <code>pageX</code>).</p>
+        <p class="note">When initializing {{MouseEvent}} objects using <code>initMouseEvent</code>, implementations can use the client coordinates {{MouseEvent/clientX}} and {{MouseEvent/clientY}} for calculation of other coordinates (such as {{MouseEvent/pageX}} and {{MouseEvent/pageY}}, or target coordinates exposed by DOM Level 0 implementations).</p>
 
-        <h2><code>MouseEvent</code> interface</h2>
+        <h2 id="mouseevent-interface"><code>MouseEvent</code> interface</h2>
 
 <pre class="idl">
 dictionary MouseEventInit : EventModifierInit {
-	long screenX = 0;
-	long screenY = 0;
-	long clientX = 0;
-	long clientY = 0;
+	double screenX = 0.0;
+	double screenY = 0.0;
+	double clientX = 0.0;
+	double clientY = 0.0;
 
 	short button = 0;
 	unsigned short buttons = 0;
@@ -2037,10 +2042,16 @@ dictionary MouseEventInit : EventModifierInit {
 [Exposed=Window]
 interface MouseEvent : UIEvent {
 	constructor(DOMString type, optional MouseEventInit eventInitDict = {});
-	readonly attribute long screenX;
-	readonly attribute long screenY;
-	readonly attribute long clientX;
-	readonly attribute long clientY;
+	readonly attribute double screenX;
+	readonly attribute double screenY;
+	readonly attribute double pageX;
+	readonly attribute double pageY;
+	readonly attribute double clientX;
+	readonly attribute double clientY;
+	readonly attribute double x;
+	readonly attribute double y;
+	readonly attribute double offsetX;
+	readonly attribute double offsetY;
 	readonly attribute long layerX;
 	readonly attribute long layerY;
 
@@ -2061,26 +2072,74 @@ interface MouseEvent : UIEvent {
         <dl data-dfn-for="MouseEvent">
             <dt><dfn>screenX</dfn></dt>
             <dd>
-                <p>The horizontal coordinate at which the event occurred relative to the origin of the screen coordinate system.</p>
-                <p>The [=un-initialized value=] of this attribute MUST be <code>0</code>.</p>
+                <p>The x-coordinate of the position where the event occurred relative to the origin of the <a data-cite="cssom-view">Web-exposed screen area</a>, in CSS pixels ([[CSS2]]).</p>
+                <p>The [=un-initialized value=] of this attribute MUST be <code>0.0</code>.</p>
             </dd>
 
             <dt><dfn>screenY</dfn></dt>
             <dd>
-                <p>The vertical coordinate at which the event occurred relative to the origin of the screen coordinate system.</p>
-                <p>The [=un-initialized value=] of this attribute MUST be <code>0</code>.</p>
+                <p>The y-coordinate of the position where the event occurred relative to the origin of the <a data-cite="cssom-view">Web-exposed screen area</a>, in CSS pixels ([[CSS2]]).</p>
+                <p>The [=un-initialized value=] of this attribute MUST be <code>0.0</code>.</p>
+            </dd>
+
+            <dt><dfn>pageX</dfn></dt>
+            <dd>
+                <p>The {{MouseEvent/pageX}} attribute MUST follow these steps:</p>
+                <ol>
+                    <li>If the event's [=Event/dispatch flag=] is set, return the horizontal coordinate of the position where the event occurred relative to the origin of the <a data-cite="css2">initial containing block</a>, in CSS pixels ([[CSS2]]), and terminate these steps.</li>
+                    <li>Let |offset| be the value of the {{Window/scrollX}} attribute of the event's associated {{Window}} object, if there is one, or <code>0</code> otherwise.</li>
+                    <li>Return the sum of |offset| and the value of the event's {{MouseEvent/clientX}} attribute.</li>
+                </ol>
+            </dd>
+
+            <dt><dfn>pageY</dfn></dt>
+            <dd>
+                <p>The {{MouseEvent/pageY}} attribute MUST follow these steps:</p>
+                <ol>
+                    <li>If the event's [=Event/dispatch flag=] is set, return the vertical coordinate of the position where the event occurred relative to the origin of the <a data-cite="css2">initial containing block</a>, in CSS pixels ([[CSS2]]), and terminate these steps.</li>
+                    <li>Let |offset| be the value of the {{Window/scrollY}} attribute of the event's associated {{Window}} object, if there is one, or <code>0</code> otherwise.</li>
+                    <li>Return the sum of |offset| and the value of the event's {{MouseEvent/clientY}} attribute.</li>
+                </ol>
             </dd>
 
             <dt><dfn>clientX</dfn></dt>
             <dd>
-                <p>The horizontal coordinate at which the event occurred relative to the viewport associated with the event.</p>
-                <p>The [=un-initialized value=] of this attribute MUST be <code>0</code>.</p>
+                <p>The x-coordinate of the position where the event occurred relative to the origin of the <a data-cite="css2">viewport</a>, in CSS pixels ([[CSS2]]).</p>
+                <p>The [=un-initialized value=] of this attribute MUST be <code>0.0</code>.</p>
             </dd>
 
             <dt><dfn>clientY</dfn></dt>
             <dd>
-                <p>The vertical coordinate at which the event occurred relative to the viewport associated with the event.</p>
-                <p>The [=un-initialized value=] of this attribute MUST be <code>0</code>.</p>
+                <p>The y-coordinate of the position where the event occurred relative to the origin of the <a data-cite="css2">viewport</a>, in CSS pixels ([[CSS2]]).</p>
+                <p>The [=un-initialized value=] of this attribute MUST be <code>0.0</code>.</p>
+            </dd>
+
+            <dt><dfn>x</dfn></dt>
+            <dd>
+                <p>The {{MouseEvent/x}} attribute MUST return the value of {{MouseEvent/clientX}}.</p>
+            </dd>
+
+            <dt><dfn>y</dfn></dt>
+            <dd>
+                <p>The {{MouseEvent/y}} attribute MUST return the value of {{MouseEvent/clientY}}.</p>
+            </dd>
+
+            <dt><dfn>offsetX</dfn></dt>
+            <dd>
+                <p>The {{MouseEvent/offsetX}} attribute MUST follow these steps:</p>
+                <ol>
+                    <li>If the event's [=Event/dispatch flag=] is set, return the x-coordinate of the position where the event occurred relative to the origin of the <a data-cite="css2">padding edge</a> of the target node, in CSS pixels ([[CSS2]]), ignoring any CSS or SVG transforms ([[CSS-TRANSFORMS-1]], [[SVG11]]) that apply to the element and its ancestors, and terminate these steps.</li>
+                    <li>Return the value of the event's {{MouseEvent/pageX}} attribute.</li>
+                </ol>
+            </dd>
+
+            <dt><dfn>offsetY</dfn></dt>
+            <dd>
+                <p>The {{MouseEvent/offsetY}} attribute MUST follow these steps:</p>
+                <ol>
+                    <li>If the event's [=Event/dispatch flag=] is set, return the y-coordinate of the position where the event occurred relative to the origin of the <a data-cite="css2">padding edge</a> of the target node, in CSS pixels ([[CSS2]]), ignoring any CSS or SVG transforms ([[CSS-TRANSFORMS-1]], [[SVG11]]) that apply to the element and its ancestors, and terminate these steps.</li>
+                    <li>Return the value of the event's {{MouseEvent/pageY}} attribute.</li>
+                </ol>
             </dd>
 
             <dt><dfn>layerX</dfn></dt>
@@ -2174,6 +2233,36 @@ interface MouseEvent : UIEvent {
         </dl>
 
         <p id="current-click-count">Implementations MUST maintain the <dfn>current click count</dfn> when generating mouse events. This MUST be a non-negative integer indicating the number of consecutive clicks of a pointing device button within a specific time. The delay after which the count resets is specific to the environment configuration.</p>
+
+        <h3 id="mouseevent-coordinates"><code>MouseEvent</code> coordinates</h3>
+
+        <p>All coordinate attributes on {{MouseEvent}} ({{MouseEvent/screenX}}, {{MouseEvent/screenY}},
+            {{MouseEvent/pageX}}, {{MouseEvent/pageY}}, {{MouseEvent/clientX}}, {{MouseEvent/clientY}},
+            {{MouseEvent/x}}, {{MouseEvent/y}}, {{MouseEvent/offsetX}}, and {{MouseEvent/offsetY}}) are
+            expressed in CSS pixels ([[CSS2]]) and use the <code>double</code> type in WebIDL to support
+            sub-pixel (fractional) precision (for example, on high-DPI displays or zoomed viewports).</p>
+
+        <p>For backward compatibility with legacy web content that expects integer coordinates on mouse
+            events, <a data-cite="infra">user agents</a> MUST truncate the values returned by these coordinate
+            attributes to integer values for:</p>
+        <ul>
+            <li>All trusted {{MouseEvent}}s that are not {{PointerEvent}}s (including {{WheelEvent}}s and
+                events such as {{mousedown}}, {{mouseup}}, {{mousemove}}, {{mouseover}}, {{mouseout}},
+                {{mouseenter}}, {{mouseleave}}, and {{dblclick}}).</li>
+            <li>Trusted {{click}}, {{auxclick}}, and {{contextmenu}} events, even though they use the
+                {{PointerEvent}} interface (see <a><code>click</code>, <code>auxclick</code>, and
+                <code>contextmenu</code></a>).</li>
+        </ul>
+
+        <p>For other trusted {{PointerEvent}}s, <a data-cite="infra">user agents</a> MUST NOT truncate these
+            coordinate attributes to integer values, exposing fractional (<code>double</code>) precision when
+            available. Untrusted (script-constructed) {{MouseEvent}}, {{WheelEvent}}, and {{PointerEvent}} objects
+            MUST NOT have their coordinate attributes truncated, and MUST preserve the <code>double</code>
+            values they were initialized with (via {{MouseEventInit}} or derived dictionaries).</p>
+
+        <p class="note">The legacy {{MouseEvent/layerX}} and {{MouseEvent/layerY}} attributes, as well as
+            the parameters of the deprecated {{MouseEvent/initMouseEvent()}} method, remain of type
+            <code>long</code> for backward compatibility.</p>
 
 
 
@@ -4055,6 +4144,7 @@ eventTarget.dispatchEvent(event2);</code>
         <h1>Security and privacy considerations</h1>
         <p>This appendix discusses security and privacy considerations for Pointer Events implementations. The discussion is limited to security and privacy issues that arise directly from implementation of the event model, APIs and events defined in this specification.</p>
         <p>Many of the event types defined in this specification are dispatched in response to user actions. This allows malicious event listeners to gain access to information users would typically consider confidential, e.g., the exact path/movement of a user's mouse/stylus/finger while interacting with a page.</p>
+        <p>{{MouseEvent}} (and derived interfaces such as {{PointerEvent}} and {{WheelEvent}}) contains information about the screen-relative coordinates of the event ({{MouseEvent/screenX}} and {{MouseEvent/screenY}}). User agents may set these properties to values that obscure the actual screen-relative location of the event, in order to protect the user's privacy.</p>
         <p>Pointer events contain additional information (where supported by the user's device), such as the angle or tilt at which a pen input is held, the geometry of the contact surface, and the pressure exerted on the stylus or touch screen. Information about angle, tilt, geometry and pressure are directly related to sensors on the user's device, meaning that this specification allows an origin access to these sensors.</p>
         <p>This sensor data, as well as the ability to determine the type of input mechanism (mouse, touch, pen) used, may be used to infer characteristics of a user, or of the user's device and environment. These inferred characteristics and any device/environment information may themselves be sensitive — for instance, they may allow a malicious site to further infer if a user is using assistive technologies. This information can also be potentially used for the purposes of building a user profile and/or attempting to "fingerprint" and track a particular user.</p>
         <p>As mitigation, user agents may consider including the ability for users to disable access to particular sensor data (such as angle, tilt, pressure), and/or to make it available only after an explicit opt-in from the user.</p>
