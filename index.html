@@ -379,7 +379,7 @@ interface PointerEvent : MouseEvent {
                     {{PointerEvent}}, but <em>not</em> for regular {{MouseEvent}}, there are additional requirements when it comes to
                     the <a><code>click</code>, <code>auxclick</code>, and <code>contextmenu</code></a> events.</div>
             </div>
-            <section>
+            <section id="button-states">
                 <h3>Button states</h3>
                 <section>
                     <h4><dfn data-lt="chorded buttons">Chorded button interactions</dfn></h4>
@@ -441,7 +441,7 @@ interface PointerEvent : MouseEvent {
 
             <section>
                 <h3>Firing events using the <code>PointerEvent</code> interface</h3>
-                <p>To <dfn>fire a pointer event</dfn> named |e| means to [=fire an event=] named |e| using <a>PointerEvent</a> whose attributes are set as defined in {{PointerEvent}} Interface and <a>Attributes and Default Actions</a>.</p>
+                <p>To <dfn>fire a pointer event</dfn> named |e| means to [=create a PointerEvent=] with |e| and the target determined below, and to [=dispatch=] it at that target.</p>
                 <p>If the event is not a {{gotpointercapture}}, {{lostpointercapture}}, <code>click</code>, <code>auxclick</code> or <code>contextmenu</code> event, run the <a>process pending pointer capture</a> steps for this <code>PointerEvent</code>.</p>
 
                 <p><dfn>Determine the target</dfn> at which the event is fired as follows:</p>
@@ -459,7 +459,7 @@ interface PointerEvent : MouseEvent {
 
                 <p>Before firing this event, the  <a data-cite="infra">user agent</a> SHOULD treat the target as if the pointing device has moved over it from the |previousTarget| for the purpose of <a href="#mouse-event-order">ensuring event ordering</a>. If the |needsOverEvent| flag is set, a {{pointerover}} event is needed even if the target element is the same.</p>
 
-                <p>Fire the event to the determined target.</p>
+                <p>Let |event| be the result of [=creating a PointerEvent=] with |e| and the determined target, and [=dispatch=] |event| at the determined target.</p>
 
                 <p>Save the determined target as the |previousTarget| for the given pointer,
                     and reset the |needsOverEvent| flag to <code>false</code>.
@@ -726,44 +726,42 @@ function tilt2spherical(tiltX, tiltY) {
 
         <section>
             <h3>PointerEvent Algorithms</h3>
+            <p>All trusted {{PointerEvent}} objects are created the same way:
+                first a {{PointerEventInit}} dictionary is filled in with the state of the pointer,
+                then the event is created from that dictionary with [=create a trusted event=].
+                Algorithms which need values that are different from the default values
+                change the dictionary before they create the event.</p>
             <section>
-                <h4>initialize a {{PointerEvent}}</h4>
+                <h4>initialize a {{PointerEventInit}}</h4>
                 <p>
-                    To <dfn class="export">initialize a PointerEvent</dfn> with |event|, |eventType| and |eventTarget|, |bubbles|, and |cancelable|, run the following steps:
+                    To <dfn class="export">initialize a PointerEventInit</dfn> |init| with |eventType| and |target|, run the following steps:
                 </p>
                 <ol class="algorithm">
-                    <li>[=Initialize a MouseEvent=] with |event|, |eventType| and |eventTarget|, |bubbles| and |cancelable|</li>
-                    <li>Initialize all other attributes to default {{PointerEvent}} values.</li>
+                    <li>[=Initialize a MouseEventInit=] |init| with |eventType| and |target|.</li>
+                    <li>For each |member| that {{PointerEventInit}} declares, other than {{PointerEventInit/coalescedEvents}} and {{PointerEventInit/predictedEvents}},
+                        set |init|[|member|] to the value of the pointer that the {{PointerEvent}} attribute with the same name defines.</li>
                 </ol>
+                <p class="note">|init|["{{PointerEventInit/coalescedEvents}}"] and |init|["{{PointerEventInit/predictedEvents}}"] keep their default values, which are empty lists.
+                    For trusted events, the user agent populates the <a>coalesced events list</a>
+                    and the <a>predicted events list</a> after it creates the event.
+                    See <a href="#populating-and-maintaining-the-coalesced-and-predicted-events-lists"></a>.</p>
             </section>
             <section>
                 <h4>create a {{PointerEvent}}</h4>
                 <p>
                     To <dfn class="export"
-                    data-lt="creating a PointerEvent
-                    |created a PointerEvent">create a {{PointerEvent}}</dfn> with |eventType| and |eventTarget|, |bubbles|, and |cancelable|, run the following steps:
+                    data-lt="create a PointerEvent
+                    |creating a PointerEvent
+                    |created a PointerEvent">create a {{PointerEvent}}</dfn> with |eventType|, |target|, and an optional {{PointerEventInit}} |init|, run the following steps:
                 </p>
                 <ol class="algorithm">
-                    <li>Let |event| be the result of
-                        [=creating an event=] using {{PointerEvent}}</li>
-                    <li>[=Initialize a PointerEvent=] with |event|, |eventType| and |eventTarget|, |bubbles| and |cancelable|</li>
-                    <li>Return |event|</li>
-                </ol>
-            </section>
-            <section>
-                <h4><dfn class="export"
-                    data-lt="creating PointerEvent from MouseEvent
-                            |created PointerEvent from MouseEvent"
-                    >create {{PointerEvent}} from {{MouseEvent}}</dfn></h4>
-                <ol class="algorithm">
-                    <li>Let |eventType| be a {{DOMString}} containing the event type</li>
-                    <li>Let |mouseevent| be the corresponding {{MouseEvent}}</li>
-                    <li>Let |event| be the result of
-                        [=creating an event=] using {{PointerEvent}}</li>
-                    <li>Let |target| be the |mouseevent|.{{Event/target}}</li>
-                    <li>[=Initialize a PointerEvent=] with |event|, |eventType| and |target|</li>
-                    <li>Copy {{MouseEvent}} attributes from |mouseevent| into |event|</li>
-                    <li>Return |event|</li>
+                    <li>If |init| is not given, then:
+                        <ol>
+                            <li>Let |init| be a new {{PointerEventInit}} with its members set to their default values.</li>
+                            <li>[=Initialize a PointerEventInit=] |init| with |eventType| and |target|.</li>
+                        </ol>
+                    </li>
+                    <li>Return the result of [=creating a trusted event=] with {{PointerEvent}}, |eventType|, |target|, and |init|.</li>
                 </ol>
             </section>
         </section>
@@ -1840,7 +1838,7 @@ window.addEventListener("pointermove", function(event) {
 </pre>
         </section>
 
-        <section>
+        <section id="populating-and-maintaining-the-coalesced-and-predicted-events-lists">
             <h2>Populating and maintaining the coalesced and predicted events lists</h2>
             <p>When a trusted <a>PointerEvent</a> is created, user agents SHOULD run the following steps for each event in the
             <a>coalesced events list</a> and <a>predicted events list</a>:</p>
@@ -2204,22 +2202,37 @@ interface MouseEvent : UIEvent {
 
         <h3>Constructing Mouse Events</h3>
 
-        <p class="warning">This section needs to be revised.<p>
-        <p>Generally, when a constructor of an {{Event}} interface, or of an interface inherited from the {{Event}} interface, is invoked, the steps described in [[DOM]] should be followed. However the {{MouseEvent}} interfaces provide additional dictionary members for initializing the internal state of the {{Event}} object's key modifiers: specifically, the internal state queried for using the {{MouseEvent/getModifierState()}} methods. This section supplements the [[DOM]] steps for intializing a new {{MouseEvent}} object with these optional modifier states.</p>
-        <p>For the purposes of constructing a {{MouseEvent}}, or object derived from these objects using the algorithm below, all {{MouseEvent}}, and derived objects have <dfn>internal key modifier state</dfn> which can be set and retrieved using the <a data-cite="uievents/#keys-modifiers">key modifier names</a> described in the <a data-cite="UIEvents-Key/#keys-modifier">Modifier Keys table</a> in [[UIEvents-Key]].</p>
+        <p>All {{MouseEvent}} objects, and objects derived from {{MouseEvent}}, have an <dfn>internal key modifier state</dfn> which can be set and retrieved using the <a data-cite="uievents/#keys-modifiers">key modifier names</a> described in the <a data-cite="UIEvents-Key/#keys-modifier">Modifier Keys table</a> in [[UIEvents-Key]]. The {{MouseEvent/getModifierState()}} method returns values from this state.</p>
+        <p>The <dfn>key modifier name</dfn> of a member of {{EventModifierInit}} whose name begins with "<code>modifier</code>" is the name of the member without the prefix "<code>modifier</code>".</p>
+        <p>The [=event constructing steps=] for {{MouseEvent}} and for each interface that inherits from it, given |event| and |eventInitDict|, are:</p>
+        <ol class="algorithm">
+            <li>Set the [=internal key modifier state=] of |event| for "<code>Control</code>", "<code>Shift</code>", "<code>Alt</code>" and "<code>Meta</code>" to
+                |eventInitDict|["{{EventModifierInit/ctrlKey}}"], |eventInitDict|["{{EventModifierInit/shiftKey}}"], |eventInitDict|["{{EventModifierInit/altKey}}"] and |eventInitDict|["{{EventModifierInit/metaKey}}"].</li>
+            <li>[=map/For each=] |member| → |value| of |eventInitDict|: if |member| begins with "<code>modifier</code>", then set the [=internal key modifier state=] of |event| that matches the [=key modifier name=] of |member| to |value|.</li>
+        </ol>
+        <p class="note">These steps run both when script calls the constructor and when the user agent [=creates a trusted event=].</p>
+
+        <h3>create a trusted event</h3>
+
         <p>
-            The following steps supplement the algorithm defined for constructing events in [[DOM]]:
+            To <dfn class="export" data-lt="create a trusted event|creating a trusted event|creates a trusted event">create a trusted event</dfn> with |eventInterface|, |eventType|, |target| and |init|, run the following steps.
+            |eventInterface| is {{UIEvent}} or an interface that inherits from it.
+            |init| is a dictionary of the type that |eventInterface|'s constructor accepts.
         </p>
-        <ul>
-            <li>
-                If the {{Event}} being constructed is a {{MouseEvent}} object or an object that derives from it, and a {{EventModifierInit}} argument was provided to the constructor, then run the following sub-steps:
-                <ul>
-                    <li>
-                        For each {{EventModifierInit}} argument, if the dictionary member begins with the string <code>"modifier"</code>, then let the <dfn>key modifier name</dfn> be the dictionary member's name excluding the prefix <code>"modifier"</code>, and set the {{Event}} object's [=internal key modifier state=] that matches the [=key modifier name=] to the corresponding value.
-                    </li>
-                </ul>
+        <ol class="algorithm">
+            <li>Let |event| be the result of [=creating an event=] using |eventInterface|, in the [=relevant realm=] of |target|.
+                <p class="note">This sets {{Event/isTrusted}} to true and sets {{Event/timeStamp}} to the time of the occurrence that the event signals.</p>
             </li>
-        </ul>
+            <li>Initialize |event|'s {{Event/type}} attribute to |eventType|.</li>
+            <li>[=map/For each=] |member| → |value| of |init|: if |event| has an attribute whose identifier is |member|, then initialize that attribute to |value|.</li>
+            <li>Run the [=event constructing steps=] with |event| and |init|.</li>
+            <li>Return |event|.</li>
+        </ol>
+        <p class="issue">
+            The steps that copy the members of |init| and run the [=event constructing steps=] are a copy of the
+            <a data-cite="DOM#inner-event-creation-steps">inner event creation steps</a> of [[DOM]].
+            If [=creating an event=] could take an optional dictionary, these steps would be unnecessary.
+        </p>
 
 
 
@@ -2252,22 +2265,6 @@ interface MouseEvent : UIEvent {
 
 
 
-        <h3>Internal State for MouseEvent</h3>
-
-        <p class="warning">
-            This section needs to be revised.
-
-        <p>
-            A {{MouseEvent}} has the following internal flags that are used to track the state of various modifier keys:
-            <dfn>shift flag</dfn>,
-            <dfn>control flag</dfn>,
-            <dfn>alt flag</dfn>,
-            <dfn>altgraph flag</dfn>,
-            and <dfn>meta flag</dfn>.
-            These flags are set if the corresponding modifier key was pressed at the time
-            of the mouse event.
-        </p>
-
         <h3><dfn>hit test</dfn></h3>
 
         <p class="warning">
@@ -2283,102 +2280,73 @@ interface MouseEvent : UIEvent {
             </p></li>
         </ol>
     
-        <h3>initialize a {{MouseEvent}}</h3>
-
-        <p class="warning">
-            This section needs to be revised.
+        <h3>initialize a {{MouseEventInit}}</h3>
 
         <p>
-            To <dfn class="export">initialize a MouseEvent</dfn> with |event|, |eventType| and |eventTarget|, |bubbles|, and |cancelable|, run the following steps:
+            To <dfn class="export">initialize a MouseEventInit</dfn> |init| with |eventType| and |target|, run the following steps.
+            |init| is a {{MouseEventInit}} or a dictionary that inherits from it.
         </p>
-        
+
         <ol class="algorithm">
             <li>
-                [=Initialize a UIEvent=] with |event|, |eventType|, |eventTarget|, |bubbles| and |cancelable|.
+                Set |init|["{{EventInit/bubbles}}"], |init|["{{EventInit/cancelable}}"] and |init|["{{EventInit/composed}}"] to the values that the event type table for |eventType| gives: true for "Yes" and false for "No".
+                If the table gives "Varies", then use the value that the definition of |eventType| specifies.
             </li>
             <li>
-                Set |event|.{{MouseEvent/screenX}} to the x-coordinate of the position where the event occurred relative to the origin of the desktop
+                If |target|'s [=relevant global object=] is a {{Window}} object, then set |init|["{{UIEventInit/view}}"] to it. Otherwise, set |init|["{{UIEventInit/view}}"] to null.
             </li>
             <li>
-                Set |event|.{{MouseEvent/screenY}} to the y-coordinate of the position where the event occurred relative to the origin of the desktop
+                Set |init|["{{MouseEventInit/screenX}}"] and |init|["{{MouseEventInit/screenY}}"] to the x-coordinate and the y-coordinate of the position where the event occurred, relative to the origin of the desktop.
             </li>
             <li>
-                Set |event|.{{MouseEvent/clientX}} to the x-coordinate of the position where the event occurred relative to the origin of the <a data-cite="css2">viewport</a>
+                Set |init|["{{MouseEventInit/clientX}}"] and |init|["{{MouseEventInit/clientY}}"] to the x-coordinate and the y-coordinate of the position where the event occurred, relative to the origin of the <a data-cite="css2">viewport</a>.
             </li>
             <li>
-                Set |event|.{{MouseEvent/clientY}} to the y-coordinate of the position where the event occurred relative to the origin of the <a data-cite="css2">viewport</a>
+                Set |init|["{{EventModifierInit/ctrlKey}}"], |init|["{{EventModifierInit/shiftKey}}"], |init|["{{EventModifierInit/altKey}}"] and |init|["{{EventModifierInit/metaKey}}"]
+                to true if the <a>key modifier state</a> includes "<code>Control</code>", "<code>Shift</code>", "<code>Alt</code>" and "<code>Meta</code>" respectively, and to false otherwise.
             </li>
             <li>
-                <a>Set mouse event modifiers</a> with |event|
+                For each |member| of {{EventModifierInit}} which begins with "<code>modifier</code>": set |init|[|member|] to true if the <a>key modifier state</a> includes the [=key modifier name=] of |member|, and to false otherwise.
             </li>
             <li>
-                Set |event|.{{MouseEvent/button}} to 0
+                Set |init|["{{MouseEventInit/button}}"] to 0.
+                <p class="warning">
+                    The handling of {{MouseEvent/button}} and {{MouseEvent/buttons}} must be fixed.
+                    For <code>click</code>, <code>auxclick</code>, <code>dblclick</code> and <code>contextmenu</code>, {{MouseEvent/button}} is always 0.
+                    Pointer events do not get the {{MouseEvent/button}} and {{MouseEvent/buttons}} values that <a href="#button-states"></a> defines,
+                    and <a>calculate MouseEvent button attribute</a> covers only the mouse buttons.
+                </p>
             </li>
             <li>
-                Set |event|.{{MouseEvent/buttons}} to <a>mouse button bitmask</a>
+                Set |init|["{{MouseEventInit/buttons}}"] to the <a>mouse button bitmask</a>.
             </li>
             <li>
-                <a>Initialize PointerLock attributes for MouseEvent</a> with |event|
+                <a>Initialize PointerLock attributes for MouseEvent</a> with |init|.
                 <p class="issue">
                     We should provide a hook for PointerLock instead of hardcoding it here.
+                    The hook must set |init|["<code>movementX</code>"] and |init|["<code>movementY</code>"], which [[PointerLock]] defines.
+                    The current algorithm in [[UIEvents]] takes a {{MouseEvent}}, not a dictionary.
                 </p>
             </li>
         </ol>
+        <p class="note">The other members, for example {{MouseEventInit/relatedTarget}} and {{UIEventInit/detail}}, keep their default values. Callers must set them when necessary.</p>
 
 
-        <h3><dfn>set mouse event modifiers</dfn></h3>
+        <h3>create a {{MouseEvent}}</h3>
 
-        <p class="warning">
-            This section needs to be revised.
-
+        <p>
+            To <dfn class="export" data-lt="create a MouseEvent|creating a MouseEvent">create a MouseEvent</dfn> with |eventType|, |target|, and an optional {{MouseEventInit}} |init|, run the following steps:
+        </p>
         <ol class="algorithm">
-            <li>Let |event| be the {{MouseEvent}} to update</li>
-            <li>Set |event|'s <a>shift flag</a> if <a>key modifier state</a> includes "Shift", unset it otherwise</li>
-            <li>Set |event|'s <a>control flag</a> if <a>key modifier state</a> includes "Control", unset it otherwise</li>
-            <li>Set |event|'s <a>alt flag</a> if <a>key modifier state</a> includes "Alt", unset it otherwise</li>
-            <li>Set |event|'s <a>altgraph flag</a> if <a>key modifier state</a> includes "AltGraph", unset it otherwise</li>
-            <li>Set |event|'s <a>meta flag</a> if <a>key modifier state</a> includes "Meta", unset it otherwise</li>
-            <li>Set |event|.{{MouseEvent/shiftKey}} to true if the event's <a>shift flag</a> is set, false otherwise</li>
-            <li>Set |event|.{{MouseEvent/ctrlKey}} to true if the event's <a>control flag</a> is set, false otherwise</li>
-            <li>Set |event|.{{MouseEvent/altKey}} to true if the event's <a>alt flag</a> or <a>altgraph flag</a> is set, false otherwise</li>
-            <li>Set |event|.{{MouseEvent/metaKey}} to true if the event's <a>meta flag</a> is set, false otherwise</li>
-        </ol>
-    
-
-        <h3><dfn data-lt="creating a cancelable MouseEvent">create a cancelable MouseEvent</dfn></h3>
-
-        <p class="warning">
-            This section needs to be revised.
-
-        <ol class="algorithm">
-            <li>Let |eventType| be a DOMString containing a valid {{MouseEvent}} type</li>
-            <li>Let |eventTarget| be the {{EventTarget}} of the event</li>
-            <li>Let |bubbles| be true</li>
-            <li>Let |cancelable| be true</li>
-            <li>Let |event| be the result of [=creating an event=] using {{MouseEvent}}</li>
-            <li><a>Initialize a MouseEvent</a> with |event|, |eventType|, |eventTarget|, |bubbles| and |cancelable|.</li>
-            <li>Return |event|</li>
+            <li>If |init| is not given, then:
+                <ol>
+                    <li>Let |init| be a new {{MouseEventInit}} with its members set to their default values.</li>
+                    <li>[=Initialize a MouseEventInit=] |init| with |eventType| and |target|.</li>
+                </ol>
+            </li>
+            <li>Return the result of [=creating a trusted event=] with {{MouseEvent}}, |eventType|, |target|, and |init|.</li>
         </ol>
 
-    
-
-    
-        <h3><dfn data-lt="creating a non-cancelable MouseEvent">create a non-cancelable MouseEvent</dfn></h3>
-
-        <p class="warning">
-            This section needs to be revised.
-
-        <ol class="algorithm">
-            <li>Let |eventType| be a DOMString containing a valid {{MouseEvent}} type</li>
-            <li>Let |eventTarget| be the {{EventTarget}} of the event</li>
-            <li>Let |bubbles| be "false"</li>
-            <li>Let |cancelable| be "false"</li>
-            <li>Let |event| be the result of [=creating an event=] using {{MouseEvent}}</li>
-            <li><a>Initialize a MouseEvent</a> with |event|, |eventType|, |eventTarget|, |bubbles| and |cancelable|.</li>
-            <li>Return |event|</li>
-        </ol>
-
-    
 
         <h3><dfn>calculate MouseEvent button attribute</dfn></h3>
 
@@ -2396,20 +2364,18 @@ interface MouseEvent : UIEvent {
         </ol>
     
 
-        <h3><dfn>set MouseEvent attributes from native</dfn></h3>
+        <h3><dfn>set MouseEventInit members from native</dfn></h3>
 
         <p class="warning">
             This section needs to be revised.
 
+        <p>To set MouseEventInit members from native, given a {{MouseEventInit}} |init|, |eventType| and |native|, run the following steps.
+            |native| is the native mouse event.</p>
         <ol class="algorithm">
-            <li>Let |event| be the {{MouseEvent}} to initialize</li>
-            <li>Let |native| be the native mouse event
-                <p class="ednote">TODO.</p>
-            </li>
-            <li>If |event|.{{Event/type}} is one of [ mousedown, mouseup ], then
+            <li>If |eventType| is one of [ mousedown, mouseup ], then
                 <ol>
                     <li>Let |mbutton| be an ID from |native| that identifies which mouse button was pressed</li>
-                    <li>Set |event|.{{MouseEvent/button}} to <a>calculate MouseEvent button attribute</a> with |mbutton|</li>
+                    <li>Set |init|["{{MouseEventInit/button}}"] to <a>calculate MouseEvent button attribute</a> with |mbutton|</li>
                 </ol>
             </li>
         </ol>
@@ -2436,8 +2402,10 @@ interface MouseEvent : UIEvent {
                 </ol>
             </li>
             <li>Let |target| be <a>hit test</a> with viewport-relative coordinates from |native|</li>
-            <li>Let |event| be the result of <a>creating a cancelable MouseEvent</a> with "mousedown", |target|</li>
-            <li><a>Set MouseEvent attributes from native</a> with |native|</li>
+            <li>Let |init| be a new {{MouseEventInit}} with its members set to their default values</li>
+            <li>[=Initialize a MouseEventInit=] |init| with "mousedown" and |target|</li>
+            <li><a>Set MouseEventInit members from native</a> of |init| with "mousedown" and |native|</li>
+            <li>Let |event| be the result of [=creating a MouseEvent=] with "mousedown", |target| and |init|</li>
             <li>Maybe send pointerdown event with |event|</li>
             <li>Let |result| be <a>dispatch</a> |event| at |target|</li>
             <li>If |result| is true and |target| is a <a data-cite="html#focusable-area">focusable area</a> that is <a data-cite="html#click-focusable">click focusable</a>, then
@@ -2473,8 +2441,10 @@ interface MouseEvent : UIEvent {
                 </ol>
             </li>
             <li>Let |target| be <a>hit test</a> with viewport-relative coordinates from |native|</li>
-            <li>Let |event| be the result of <a>creating a cancelable MouseEvent</a> with "mouseup", |target|</li>
-            <li><a>Set MouseEvent attributes from native</a> with |native|</li>
+            <li>Let |init| be a new {{MouseEventInit}} with its members set to their default values</li>
+            <li>[=Initialize a MouseEventInit=] |init| with "mouseup" and |target|</li>
+            <li><a>Set MouseEventInit members from native</a> of |init| with "mouseup" and |native|</li>
+            <li>Let |event| be the result of [=creating a MouseEvent=] with "mouseup", |target| and |init|</li>
             <li>Maybe send pointerup event with |event|</li>
             <li><a>dispatch</a> |event| at |target|</li>
         </ol>
@@ -2513,14 +2483,16 @@ interface MouseEvent : UIEvent {
                 </ol>
             </li>
             <li>Set |eventType| to "click" if |mbutton| is the primary mouse button, otherwise "auxclick"</li>
-            <li>Let |event| be the result of <a>creating a PointerEvent</a> with |eventType| and |target|</li>
+            <li>Let |init| be a new {{PointerEventInit}} with its members set to their default values</li>
+            <li>[=Initialize a PointerEventInit=] |init| with |eventType| and |target|</li>
             <li>If |native| is valid, then
                 <ol class="algorithm">
-                    <li><a>Set MouseEvent attributes from native</a> with |event|, |native|</li>
-                    <li>If |event|.{{MouseEvent/screenX}} is not an integer value, then round it.</li>
-                    <li>If |event|.{{MouseEvent/screenY}} is not an integer value, then round it.</li>
+                    <li><a>Set MouseEventInit members from native</a> of |init| with |eventType| and |native|</li>
+                    <li>If |init|["{{MouseEventInit/screenX}}"] is not an integer value, then round it.</li>
+                    <li>If |init|["{{MouseEventInit/screenY}}"] is not an integer value, then round it.</li>
                 </ol>
             </li>
+            <li>Let |event| be the result of [=creating a PointerEvent=] with |eventType|, |target| and |init|</li>
             <li><a>dispatch</a> |event| at |target|
                 <p class="note">
                 See <a href="https://github.com/w3c/pointerevents/issues/100">pointerevents/100</a>
@@ -2559,10 +2531,12 @@ interface MouseEvent : UIEvent {
             <li>Let |mbutton| be an ID from |native| that identifies which mouse button was pressed</li>
             <li>If |mbutton| is not the primary mouse button, then return</li>
             <li>Let |target| be <a>hit test</a> with viewport-relative coordinates from |native|</li>
-            <li>Let |event| be the result of <a>creating a PointerEvent</a> with "dblclick" and |target|</li>
-            <li><a>Set MouseEvent attributes from native</a> with |event|, |native|</li>
-            <li>If |event|.{{MouseEvent/screenX}} is not an integer value, then round it.</li>
-            <li>If |event|.{{MouseEvent/screenY}} is not an integer value, then round it.</li>
+            <li>Let |init| be a new {{PointerEventInit}} with its members set to their default values</li>
+            <li>[=Initialize a PointerEventInit=] |init| with "dblclick" and |target|</li>
+            <li><a>Set MouseEventInit members from native</a> of |init| with "dblclick" and |native|</li>
+            <li>If |init|["{{MouseEventInit/screenX}}"] is not an integer value, then round it.</li>
+            <li>If |init|["{{MouseEventInit/screenY}}"] is not an integer value, then round it.</li>
+            <li>Let |event| be the result of [=creating a PointerEvent=] with "dblclick", |target| and |init|</li>
             <li><a>dispatch</a> |event| at |target|</li>
         </ol>
     
@@ -2584,7 +2558,7 @@ interface MouseEvent : UIEvent {
                 <ol class="algorithm">
                     <li>If <a>last mouse element</a> is defined and not equal to |target|, then
                         <ol class="algorithm">
-                            <li>Let |mouseout| be the result of <a>creating a cancelable MouseEvent</a> with "mouseout" and <a>last mouse element</a>
+                            <li>Let |mouseout| be the result of [=creating a MouseEvent=] with "mouseout" and <a>last mouse element</a>
                                 <p class="ednote">
                                 TODO: Set |mouseout| attributes from |native|. +CSSOM attributes.
                                 </p>
@@ -2605,10 +2579,9 @@ interface MouseEvent : UIEvent {
                         Need to verify what current browsers do.
                         </p>
                         <ol class="algorithm">
-                            <li>Let |mouseleave| be the result of <a>creating a non-cancelable MouseEvent</a> with "mouseleave" and |element|</li>
-                            <li>Set |mouseleave|.{{Event.composed}} = false
+                            <li>Let |mouseleave| be the result of [=creating a MouseEvent=] with "mouseleave" and |element|
                                 <p class="note">
-                                Check compat: Value of event.composed. Spec says false. Chrome/Linux = true. Firefox/Linux = false.
+                                Check compat: Value of event.composed. The event type table says false. Chrome/Linux = true. Firefox/Linux = false.
                                 </p>
                             </li>
                             <li>Maybe send pointerleave event with |mouseleave|</li>
@@ -2621,7 +2594,7 @@ interface MouseEvent : UIEvent {
                 <ol class="algorithm">
                     <li>If |target| is not <a>last mouse element</a>, then
                         <ol class="algorithm">
-                            <li>Let |mouseover| be the result of <a>creating a cancelable MouseEvent</a> with "mouseover" and |target|
+                            <li>Let |mouseover| be the result of [=creating a MouseEvent=] with "mouseover" and |target|
                                 <p class="ednote">
                                     TODO: Set |mouseout| attributes from |native|. +CSSOM attributes.
                                 </p>
@@ -2639,10 +2612,9 @@ interface MouseEvent : UIEvent {
                                 </p>
 
                         <ol class="algorithm">
-                            <li>Let |mouseenter| be the result of <a>creating a non-cancelable MouseEvent</a> with "mouseenter" and |element|</li>
-                            <li>Set |mouseenter|.{{Event.composed}} = false
+                            <li>Let |mouseenter| be the result of [=creating a MouseEvent=] with "mouseenter" and |element|
                                 <p class="note">
-                                Check compat: Value of event.composed. Spec says false.
+                                Check compat: Value of event.composed. The event type table says false.
                                 Chrome/Linux = true.
                                 Firefox/Linux = false.
                                 </p>
@@ -2661,7 +2633,7 @@ interface MouseEvent : UIEvent {
                 </li>
             </ol>
             </li>
-            <li>Let |mousemove| be the result of <a>creating a cancelable MouseEvent</a> with "mousemove" and |element|</li>
+            <li>Let |mousemove| be the result of [=creating a MouseEvent=] with "mousemove" and |element|</li>
             <li><a>Set PointerLock attributes for mousemove</a></li>
             <li>Maybe send pointermove event with |mousemove|</li>
             <li><a>Dispatch</a> |mousemove| at |element|</li>
@@ -2677,12 +2649,14 @@ interface MouseEvent : UIEvent {
             <li>Let |native| be the native mousedown or pointer event</li>
             <li>Let |target| be the {{EventTarget}} of the event
                 <ol class="algorithm">
-                    <li>Let |menuevent| be the result of <a>creating a PointerEvent</a> with "contextmenu", |target|</li>
+                    <li>Let |init| be a new {{PointerEventInit}} with its members set to their default values</li>
+                    <li>[=Initialize a PointerEventInit=] |init| with "contextmenu" and |target|</li>
                     <li>If |native| is valid, then
                         <ol class="algorithm">
-                            <li><a>Set MouseEvent attributes from native</a> with |native|</li>
+                            <li><a>Set MouseEventInit members from native</a> of |init| with "contextmenu" and |native|</li>
                         </ol>
                     </li>
+                    <li>Let |menuevent| be the result of [=creating a PointerEvent=] with "contextmenu", |target| and |init|</li>
                     <li>Let |result| be <a>dispatch</a> |menuevent| at |target|</li>
                     <li>If |result| is true, then show the UA context menu</li>
                 </ol>
