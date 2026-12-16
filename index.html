@@ -728,7 +728,7 @@ function tilt2spherical(tiltX, tiltY) {
             <h3>PointerEvent Algorithms</h3>
             <p>All trusted {{PointerEvent}} objects are created with [=create a PointerEvent=].
                 It fills a {{PointerEventInit}} dictionary with the state of the [=pointer=] and with the values that the caller gives,
-                and then creates the event from that dictionary with [=create a trusted event=].</p>
+                and then creates the event from that dictionary with [=create a trusted mouse event=].</p>
             <p>Each [=pointer=] has a <dfn data-dfn-for="pointer">position</dfn>, which has x and y coordinates relative to the origin of the desktop,
                 and x and y coordinates relative to the origin of the <a data-cite="css2">viewport</a>.</p>
             <section>
@@ -763,7 +763,7 @@ function tilt2spherical(tiltX, tiltY) {
                     <li>Let |init| be a new {{PointerEventInit}} with its members set to their default values.</li>
                     <li>[=Initialize a PointerEventInit=] |init| with |eventType|, |target| and |pointer|.</li>
                     <li>[=map/For each=] |member| → |value| of |overrides|, set |init|[|member|] to |value|.</li>
-                    <li>Return the result of [=creating a trusted event=] with {{PointerEvent}}, |eventType|, |target|, and |init|.</li>
+                    <li>Return the result of [=creating a trusted mouse event=] with {{PointerEvent}}, |eventType|, |target|, and |init|.</li>
                 </ol>
             </section>
         </section>
@@ -2214,13 +2214,13 @@ interface MouseEvent : UIEvent {
                 |eventInitDict|["{{EventModifierInit/ctrlKey}}"], |eventInitDict|["{{EventModifierInit/shiftKey}}"], |eventInitDict|["{{EventModifierInit/altKey}}"] and |eventInitDict|["{{EventModifierInit/metaKey}}"].</li>
             <li>[=map/For each=] |member| → |value| of |eventInitDict|: if |member| begins with "<code>modifier</code>", then set the [=internal key modifier state=] of |event| that matches the [=key modifier name=] of |member| to |value|.</li>
         </ol>
-        <p class="note">These steps run both when script calls the constructor and when the user agent [=creates a trusted event=].</p>
+        <p class="note">These steps run both when script calls the constructor and when the user agent [=creates a trusted mouse event=].</p>
 
-        <h3>create a trusted event</h3>
+        <h3>create a trusted mouse event</h3>
 
         <p>
-            To <dfn class="export" data-lt="create a trusted event|creating a trusted event|creates a trusted event">create a trusted event</dfn> with |eventInterface|, |eventType|, |target| and |init|, run the following steps.
-            |eventInterface| is {{UIEvent}} or an interface that inherits from it.
+            To <dfn class="export" data-lt="create a trusted mouse event|creating a trusted mouse event|creates a trusted mouse event">create a trusted mouse event</dfn> with |eventInterface|, |eventType|, |target| and |init|, run the following steps.
+            |eventInterface| is {{MouseEvent}} or an interface that inherits from it, for example {{PointerEvent}} or {{WheelEvent}}.
             |init| is a dictionary of the type that |eventInterface|'s constructor accepts.
         </p>
         <ol class="algorithm">
@@ -2352,7 +2352,7 @@ interface MouseEvent : UIEvent {
             <li>Let |init| be a new {{MouseEventInit}} with its members set to their default values.</li>
             <li>[=Initialize a MouseEventInit=] |init| with |eventType|, |target| and |pointer|.</li>
             <li>[=map/For each=] |member| → |value| of |overrides|, set |init|[|member|] to |value|.</li>
-            <li>Return the result of [=creating a trusted event=] with {{MouseEvent}}, |eventType|, |target|, and |init|.</li>
+            <li>Return the result of [=creating a trusted mouse event=] with {{MouseEvent}}, |eventType|, |target|, and |init|.</li>
         </ol>
 
 
