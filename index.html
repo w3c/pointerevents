@@ -376,8 +376,9 @@ interface PointerEvent : MouseEvent {
                 <p>The {{PointerEvent}} interface inherits from {{MouseEvent}}, including its coordinate attributes
                     (defined as <code>double</code> to allow for fractional coordinates). See
                     <a href="#mouseevent-coordinates"><code>MouseEvent</code> coordinates</a> for the normative
-                    backward-compatibility requirements regarding integer truncation on regular {{MouseEvent}}s and
-                    on the <a><code>click</code>, <code>auxclick</code>, and <code>contextmenu</code></a> events.</p>
+                    backward-compatibility requirements regarding flooring coordinates to integer values on regular
+                    {{MouseEvent}}s and on the <a><code>click</code>, <code>auxclick</code>, and <code>contextmenu</code></a>
+                    events.</p>
             </div>
             <section>
                 <h3>Button states</h3>
@@ -1280,11 +1281,11 @@ function tilt2spherical(tiltX, tiltY) {
                         {{MouseEvent/offsetX}}, and {{MouseEvent/offsetY}}) from {{MouseEvent}}, exposing fractional
                         coordinates for <code>click</code>, <code>auxclick</code>, and <code>contextmenu</code> has
                         proven to lead to web compatibility issues with legacy code. For backward compatibility,
-                        <a data-cite="infra">user agents</a> MUST truncate the values returned by these coordinate
-                        attributes to integer values for trusted {{click}}, {{auxclick}}, and {{contextmenu}} events,
-                        as specified in <a href="#mouseevent-coordinates"><code>MouseEvent</code> coordinates</a>.
-                        Untrusted (script-constructed) events MUST preserve the <code>double</code> values they were
-                        initialized with.</p>
+                        <a data-cite="infra">user agents</a> MUST convert the values returned by these coordinate
+                        attributes to integer values using <a data-cite="ECMASCRIPT#sec-math.floor">Math.floor</a>
+                        [[ECMASCRIPT]] for both trusted and untrusted {{click}}, {{auxclick}}, and
+                        {{contextmenu}} events, as specified in
+                        <a href="#mouseevent-coordinates"><code>MouseEvent</code> coordinates</a>.</p>
                 </section>
 
                 <section>
@@ -2243,22 +2244,24 @@ interface MouseEvent : UIEvent {
             sub-pixel (fractional) precision (for example, on high-DPI displays or zoomed viewports).</p>
 
         <p>For backward compatibility with legacy web content that expects integer coordinates on mouse
-            events, <a data-cite="infra">user agents</a> MUST truncate the values returned by these coordinate
-            attributes to integer values for:</p>
+            events, <a data-cite="infra">user agents</a> MUST convert the values returned by these coordinate
+            attributes to integer values using <a data-cite="ECMASCRIPT#sec-math.floor">Math.floor</a>
+            [[ECMASCRIPT]] for both trusted and untrusted events (including script-constructed events
+            initialized with <code>double</code> values via {{MouseEventInit}} or derived dictionaries) when
+            the event is:</p>
         <ul>
-            <li>All trusted {{MouseEvent}}s that are not {{PointerEvent}}s (including {{WheelEvent}}s and
+            <li>A {{MouseEvent}} that is not a {{PointerEvent}} (including {{WheelEvent}}s and
                 events such as {{mousedown}}, {{mouseup}}, {{mousemove}}, {{mouseover}}, {{mouseout}},
                 {{mouseenter}}, {{mouseleave}}, and {{dblclick}}).</li>
-            <li>Trusted {{click}}, {{auxclick}}, and {{contextmenu}} events, even though they use the
+            <li>A {{click}}, {{auxclick}}, or {{contextmenu}} event, even though it uses the
                 {{PointerEvent}} interface (see <a><code>click</code>, <code>auxclick</code>, and
                 <code>contextmenu</code></a>).</li>
         </ul>
 
-        <p>For other trusted {{PointerEvent}}s, <a data-cite="infra">user agents</a> MUST NOT truncate these
-            coordinate attributes to integer values, exposing fractional (<code>double</code>) precision when
-            available. Untrusted (script-constructed) {{MouseEvent}}, {{WheelEvent}}, and {{PointerEvent}} objects
-            MUST NOT have their coordinate attributes truncated, and MUST preserve the <code>double</code>
-            values they were initialized with (via {{MouseEventInit}} or derived dictionaries).</p>
+        <p>For all other {{PointerEvent}}s (both trusted and untrusted), <a data-cite="infra">user agents</a>
+            MUST NOT convert these coordinate attributes to integer values, exposing fractional
+            (<code>double</code>) precision when available and preserving the <code>double</code> values
+            that untrusted events were initialized with via {{PointerEventInit}}.</p>
 
         <p class="note">The legacy {{MouseEvent/layerX}} and {{MouseEvent/layerY}} attributes, as well as
             the parameters of the deprecated {{MouseEvent/initMouseEvent()}} method, remain of type
