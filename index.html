@@ -4035,12 +4035,12 @@ eventTarget.dispatchEvent(event2);</code>
             return;
         }
         // Check if a color has been assigned to the device.
-        if (map.has(uniqueId)) {
+        if (colorMap.has(uniqueId)) {
             return;
         }
         // Assign a color to the device.
         let newColor = getNewColor();
-        map.set(uniqueId, newColor);
+        colorMap.set(uniqueId, newColor);
         return newColor;
     }
 
