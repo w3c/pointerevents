@@ -1702,7 +1702,7 @@ partial interface Navigator {
     canvas { touch-action: none; }
 &lt;/style&gt;
 
-&lt;canvas id="drawSurface" width="500px" height="500px" style="border:1px solid black;"&gt;&lt;/canvas&gt;
+&lt;canvas id="drawSurface" width="500" height="500" style="border:1px solid black;"&gt;&lt;/canvas&gt;
 
 &lt;script&gt;
     const canvas = document.getElementById("drawSurface"),
@@ -1721,7 +1721,10 @@ partial interface Navigator {
 
     function paint(event) {
         if (event.buttons&gt;0) {
-            context.fillRect(event.clientX, event.clientY, 5, 5);
+            const rect = canvas.getBoundingClientRect();
+            const x = event.clientX - rect.left - canvas.clientLeft;
+            const y = event.clientY - rect.top - canvas.clientTop;
+            context.fillRect(x, y, 5, 5);
         }
     }
 
