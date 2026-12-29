@@ -345,7 +345,7 @@ interface PointerEvent : MouseEvent {
                                 </tbody>
                             </table>
                             <p>If the device type cannot be detected by the user agent, then the value MUST be an empty string. If the user agent supports pointer device types other than those listed above, the value of <code>pointerType</code> SHOULD be vendor prefixed to avoid conflicting names for different types of devices. Future specifications MAY provide additional normative values for other device types.</p>
-                            <div class="note">See <a href="#example_2" title="examples">Example 2</a> for a basic demonstration of how the <code>pointerType</code> can be used. Also note that developers should include some form of default handling to cover user agents that may have implemented their own custom <code>pointerType</code> values and for situations where <code>pointerType</code> is simply an empty string.</div>
+                            <div class="note">See <a href="#example_2">the input type detection example</a> for a basic demonstration of how the <code>pointerType</code> can be used. Also note that developers should include some form of default handling to cover user agents that may have implemented their own custom <code>pointerType</code> values and for situations where <code>pointerType</code> is simply an empty string.</div>
                         </dd>
                     <dt><dfn>isPrimary</dfn></dt>
                         <dd>
@@ -2538,7 +2538,7 @@ interface MouseEvent : UIEvent {
                 </p>
 
                 <p class="note">
-                To handle `HTMLelement.click()`, call this algorithm with |native| = null and |target| = `HTMLelement`.
+                To handle `HTMLElement.click()`, call this algorithm with |native| = null and |target| set to the element on which `click()` was invoked.
                 </p>
 
                 <p class="note">
